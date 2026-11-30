@@ -36,6 +36,12 @@ const Dashboard = () => {
           Browse services
         </Link>
       )}
+      <Link
+        to="/bookings"
+        className="mt-6 mr-3 inline-block rounded-lg bg-brand px-4 py-2 font-semibold text-white"
+      >
+        Bookings
+      </Link>
 
       <button
         onClick={logout}

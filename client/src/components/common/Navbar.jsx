@@ -91,6 +91,9 @@ const Navbar = () => {
               >
                 Dashboard
               </NavLink>
+              <NavLink to="/bookings" className={linkClass}>
+                Bookings
+              </NavLink>
               <button
                 onClick={handleLogout}
                 className="mt-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold"

@@ -11,6 +11,8 @@ import ProviderProfileForm from "../pages/provider/ProviderProfileForm";
 import MyServices from "../pages/provider/MyServices";
 import ServiceForm from "../pages/provider/ServiceForm";
 import ProtectedRoute from "./ProtectedRoute";
+import MyBookings from "../pages/MyBookings";
+import BookingDetails from "../pages/BookingDetails";
 
 const providerOnly = (el) => (
   <ProtectedRoute roles={["provider"]}>{el}</ProtectedRoute>
@@ -31,6 +33,22 @@ const AppRoutes = () => (
         element={
           <ProtectedRoute>
             <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/bookings"
+        element={
+          <ProtectedRoute roles={["seeker", "provider"]}>
+            <MyBookings />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/bookings/:id"
+        element={
+          <ProtectedRoute roles={["seeker", "provider"]}>
+            <BookingDetails />
           </ProtectedRoute>
         }
       />
