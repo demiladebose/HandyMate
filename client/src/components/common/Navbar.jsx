@@ -79,6 +79,9 @@ const Navbar = () => {
           <NavLink to="/" end className={linkClass} onClick={closeMenu}>
             Home
           </NavLink>
+          <NavLink to="/services" className={linkClass}>
+            Services
+          </NavLink>
           {user ? (
             <>
               <NavLink

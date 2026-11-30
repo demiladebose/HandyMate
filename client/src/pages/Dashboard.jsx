@@ -12,11 +12,28 @@ const Dashboard = () => {
       </p>
 
       {user.role === "provider" && (
+        <>
+          <Link
+            to="/provider/profile"
+            className="mt-6 mr-3 inline-block rounded-lg bg-brand px-4 py-2 font-semibold text-white"
+          >
+            Edit provider profile
+          </Link>
+          <Link
+            to="/provider/services"
+            className="mt-6 mr-3 inline-block rounded-lg bg-brand px-4 py-2 font-semibold text-white"
+          >
+            My services
+          </Link>
+        </>
+      )}
+
+      {user.role === "seeker" && (
         <Link
-          to="/provider/profile"
+          to="/services"
           className="mt-6 mr-3 inline-block rounded-lg bg-brand px-4 py-2 font-semibold text-white"
         >
-          Edit provider profile
+          Browse services
         </Link>
       )}
 

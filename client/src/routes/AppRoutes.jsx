@@ -1,12 +1,20 @@
 import { Routes, Route } from "react-router-dom";
 import Layout from "../components/common/Layout";
 import Home from "../pages/public/Home";
+import Services from "../pages/public/Services";
+import ServiceDetails from "../pages/public/ServiceDetails";
 import ProviderDetails from "../pages/public/ProviderDetails";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 import Dashboard from "../pages/Dashboard";
 import ProviderProfileForm from "../pages/provider/ProviderProfileForm";
+import MyServices from "../pages/provider/MyServices";
+import ServiceForm from "../pages/provider/ServiceForm";
 import ProtectedRoute from "./ProtectedRoute";
+
+const providerOnly = (el) => (
+  <ProtectedRoute roles={["provider"]}>{el}</ProtectedRoute>
+);
 
 const AppRoutes = () => (
   <Routes>
@@ -14,7 +22,10 @@ const AppRoutes = () => (
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/services" element={<Services />} />
+      <Route path="/services/:id" element={<ServiceDetails />} />
       <Route path="/providers/:id" element={<ProviderDetails />} />
+
       <Route
         path="/dashboard"
         element={
@@ -23,14 +34,21 @@ const AppRoutes = () => (
           </ProtectedRoute>
         }
       />
+
       <Route
         path="/provider/profile"
-        element={
-          <ProtectedRoute roles={["provider"]}>
-            <ProviderProfileForm />
-          </ProtectedRoute>
-        }
+        element={providerOnly(<ProviderProfileForm />)}
       />
+      <Route path="/provider/services" element={providerOnly(<MyServices />)} />
+      <Route
+        path="/provider/services/new"
+        element={providerOnly(<ServiceForm />)}
+      />
+      <Route
+        path="/provider/services/:id/edit"
+        element={providerOnly(<ServiceForm />)}
+      />
+
       <Route path="*" element={<p className="p-8">Page not found</p>} />
     </Route>
   </Routes>
