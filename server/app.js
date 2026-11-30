@@ -17,6 +17,8 @@ app.use("/api/auth", authRoutes);
 const categoryRoutes = require("./routes/categoryRoutes");
 app.use("/api/categories", categoryRoutes);
 
+const providerRoutes = require("./routes/providerRoutes");
+app.use("/api/providers", providerRoutes);
 // Test route
 app.get("/", (req, res) => {
   res.status(200).json({
