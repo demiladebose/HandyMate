@@ -47,7 +47,7 @@ const Register = () => {
     "w-full mb-4 rounded-lg border border-gray-300 p-2 focus:outline-brand-light";
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8">
+    <div className="flex items-center justify-center px-4 py-12">
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-md bg-white p-8 rounded-2xl shadow"
