@@ -22,6 +22,9 @@ app.use("/api/providers", providerRoutes);
 
 const serviceRoutes = require("./routes/serviceRoutes");
 app.use("/api/services", serviceRoutes);
+
+const bookingRoutes = require("./routes/bookingRoutes");
+app.use("/api/bookings", bookingRoutes);
 // Test route
 app.get("/", (req, res) => {
   res.status(200).json({
