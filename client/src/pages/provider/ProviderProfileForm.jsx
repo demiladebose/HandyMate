@@ -8,6 +8,7 @@ import {
 
 const ProviderProfileForm = () => {
   const navigate = useNavigate();
+
   const [exists, setExists] = useState(false);
   const [form, setForm] = useState({
     bio: "",
@@ -16,6 +17,7 @@ const ProviderProfileForm = () => {
     city: "",
     areas: "",
   });
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -25,30 +27,33 @@ const ProviderProfileForm = () => {
     const load = async () => {
       try {
         const { profile } = await getMyProfileRequest();
+
         setExists(true);
         setForm({
-          bio: profile.bio,
-          skills: profile.skills.join(", "),
-          experienceYears: profile.experienceYears,
-          city: profile.serviceAreas[0]?.city || "",
-          areas: profile.serviceAreas
-            .map((a) => a.area)
+          bio: profile.bio || "",
+          skills: (profile.skills || []).join(", "),
+          experienceYears: profile.experienceYears || 0,
+          city: profile.serviceAreas?.[0]?.city || "",
+          areas: (profile.serviceAreas || [])
+            .map((area) => area.area)
             .filter(Boolean)
             .join(", "),
         });
       } catch (err) {
         if (err.response?.status !== 404) {
-          setError("Could not load your profile");
+          setError("Could not load your profile.");
         }
       } finally {
         setLoading(false);
       }
     };
+
     load();
   }, []);
 
-  const handleChange = (e) =>
+  const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -58,8 +63,9 @@ const ProviderProfileForm = () => {
 
     const areaList = form.areas
       .split(",")
-      .map((a) => a.trim())
+      .map((area) => area.trim())
       .filter(Boolean);
+
     const payload = {
       bio: form.bio,
       skills: form.skills,
@@ -74,113 +80,147 @@ const ProviderProfileForm = () => {
     try {
       if (exists) {
         await updateProfileRequest(payload);
-        setSuccess("Profile updated");
+        setSuccess("Your profile has been updated successfully.");
       } else {
         await createProfileRequest(payload);
         navigate("/dashboard", { replace: true });
       }
     } catch (err) {
       setError(
-        err.response?.data?.message || "Something went wrong. Try again."
+        err.response?.data?.message || "Something went wrong. Please try again."
       );
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (loading) return <p className="p-8 text-center">Loading...</p>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F7F5EF] p-16 text-center text-[#77786F]">
+        Loading your profile...
+      </div>
+    );
+  }
 
   const inputClass =
-    "w-full mb-4 rounded-lg border border-gray-300 p-2 focus:outline-brand-light";
+    "mt-2 w-full border border-[#DDD9CE] bg-[#FCFBF8] px-4 py-3 text-sm text-[#292D29] outline-none transition placeholder:text-[#AAA79D] focus:border-[#426B58] focus:ring-2 focus:ring-[#426B58]/10";
+
+  const labelClass = "block text-sm font-medium text-[#214C3D]";
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-10">
-      <form onSubmit={handleSubmit} className="rounded-2xl bg-white p-8 shadow">
-        <h1 className="mb-1 text-2xl font-bold text-brand">
-          {exists ? "Edit provider profile" : "Set up your provider profile"}
-        </h1>
-        <p className="mb-6 text-sm text-gray-500">
-          This is what customers see before booking you.
-        </p>
-
-        {error && (
-          <p className="mb-4 rounded bg-red-50 p-3 text-sm text-red-600">
-            {error}
+    <main className="min-h-screen bg-[#F7F5EF] px-5 py-12 sm:px-8">
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-8">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#A17B3D]">
+            YOUR PROFESSIONAL PROFILE
           </p>
-        )}
-        {success && (
-          <p className="mb-4 rounded bg-green-50 p-3 text-sm text-green-700">
-            {success}
+          <h1 className="mt-3 text-3xl font-semibold text-[#214C3D]">
+            {exists ? "Edit your profile" : "Introduce yourself"}
+          </h1>
+          <p className="mt-3 text-sm leading-7 text-[#77786F]">
+            Help customers understand your experience, skills and the services
+            you offer.
           </p>
-        )}
+        </div>
 
-        <label className="mb-1 block text-sm">About you</label>
-        <textarea
-          name="bio"
-          value={form.bio}
-          onChange={handleChange}
-          maxLength={1000}
-          rows={4}
-          required
-          className={inputClass}
-        />
-
-        <label className="mb-1 block text-sm">
-          Skills (separate with commas)
-        </label>
-        <input
-          name="skills"
-          value={form.skills}
-          onChange={handleChange}
-          placeholder="house cleaning, ironing"
-          className={inputClass}
-        />
-
-        <label className="mb-1 block text-sm">Years of experience</label>
-        <input
-          type="number"
-          name="experienceYears"
-          min="0"
-          max="60"
-          value={form.experienceYears}
-          onChange={handleChange}
-          className={inputClass}
-        />
-
-        <label className="mb-1 block text-sm">City you work in</label>
-        <input
-          name="city"
-          value={form.city}
-          onChange={handleChange}
-          placeholder="Ibadan"
-          required
-          className={inputClass}
-        />
-
-        <label className="mb-1 block text-sm">
-          Areas (separate with commas)
-        </label>
-        <input
-          name="areas"
-          value={form.areas}
-          onChange={handleChange}
-          placeholder="Bodija, Ring Road, Challenge"
-          className="mb-6 w-full rounded-lg border border-gray-300 p-2 focus:outline-brand-light"
-        />
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-brand py-2 font-semibold text-white hover:bg-brand-light disabled:opacity-60"
+        <form
+          onSubmit={handleSubmit}
+          className="border border-[#E9E5DC] bg-white p-6 sm:p-9"
         >
-          {submitting
-            ? "Saving..."
-            : exists
-            ? "Save changes"
-            : "Create profile"}
-        </button>
-      </form>
-    </div>
+          {error && (
+            <p className="mb-6 bg-red-50 p-4 text-sm text-red-700">{error}</p>
+          )}
+
+          {success && (
+            <p className="mb-6 bg-[#EAF2EB] p-4 text-sm text-[#39714D]">
+              {success}
+            </p>
+          )}
+
+          <div className="mb-7">
+            <label className={labelClass}>About you</label>
+            <textarea
+              name="bio"
+              value={form.bio}
+              onChange={handleChange}
+              maxLength={1000}
+              rows={5}
+              required
+              placeholder="Tell customers about yourself and the work you do..."
+              className={inputClass}
+            />
+            <p className="mt-2 text-right text-xs text-[#929188]">
+              {form.bio.length}/1000 characters
+            </p>
+          </div>
+
+          <div className="mb-7">
+            <label className={labelClass}>Your skills</label>
+            <input
+              name="skills"
+              value={form.skills}
+              onChange={handleChange}
+              placeholder="House cleaning, ironing, cooking..."
+              className={inputClass}
+            />
+            <p className="mt-2 text-xs text-[#929188]">
+              Separate each skill with a comma.
+            </p>
+          </div>
+
+          <div className="mb-7">
+            <label className={labelClass}>Years of experience</label>
+            <input
+              type="number"
+              name="experienceYears"
+              min="0"
+              max="60"
+              value={form.experienceYears}
+              onChange={handleChange}
+              className={inputClass}
+            />
+          </div>
+
+          <div className="mb-7">
+            <label className={labelClass}>City you work in</label>
+            <input
+              name="city"
+              value={form.city}
+              onChange={handleChange}
+              placeholder="e.g. Ibadan"
+              required
+              className={inputClass}
+            />
+          </div>
+
+          <div className="mb-8">
+            <label className={labelClass}>Service areas</label>
+            <input
+              name="areas"
+              value={form.areas}
+              onChange={handleChange}
+              placeholder="Bodija, Ring Road, Challenge"
+              className={inputClass}
+            />
+            <p className="mt-2 text-xs text-[#929188]">
+              List the neighbourhoods where you provide services.
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full bg-[#214C3D] px-6 py-4 text-sm font-semibold text-white transition hover:bg-[#17392E] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting
+              ? "Saving profile..."
+              : exists
+              ? "Save changes"
+              : "Create my profile"}
+          </button>
+        </form>
+      </div>
+    </main>
   );
 };
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getProviderRequest } from "../../services/providerService";
+import ProviderReviews from "../../components/providers/ProviderReviews";
 
 const ProviderDetails = () => {
   const { id } = useParams();
@@ -8,67 +9,122 @@ const ProviderDetails = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    setProfile(null);
+    setError("");
+
     getProviderRequest(id)
       .then((data) => setProfile(data.profile))
       .catch(() => setError("Provider not found"));
   }, [id]);
 
-  if (error) return <p className="p-8 text-center">{error}</p>;
-  if (!profile) return <p className="p-8 text-center">Loading...</p>;
+  if (error) {
+    return (
+      <main className="min-h-screen bg-[#F7F5EF] px-5 py-20 text-center">
+        <h2 className="text-2xl font-semibold text-[#214C3D]">{error}</h2>
+        <p className="mt-2 text-sm text-[#77786F]">
+          This provider profile may no longer be available.
+        </p>
+      </main>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-[#F7F5EF] p-16 text-center text-[#77786F]">
+        Loading provider profile...
+      </div>
+    );
+  }
+
+  const user = profile.user;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <div className="rounded-2xl bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-brand">
-          {profile.user.fullName}
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">{profile.user.location}</p>
+    <main className="min-h-screen bg-[#F7F5EF] px-5 py-12 sm:px-8">
+      <div className="mx-auto max-w-4xl">
+        <div className="border border-[#E9E5DC] bg-white">
+          <div className="h-36 bg-[#214C3D] sm:h-48" />
 
-        <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-brand/10 px-3 py-1 text-brand">
-            {profile.experienceYears} yrs experience
-          </span>
-          <span className="rounded-full bg-accent/30 px-3 py-1">
-            ★ {profile.averageRating.toFixed(1)} ({profile.totalReviews})
-          </span>
-          {profile.verificationStatus === "verified" && (
-            <span className="rounded-full bg-green-100 px-3 py-1 text-green-700">
-              Verified
-            </span>
-          )}
-        </div>
+          <div className="px-6 pb-8 sm:px-10">
+            <div className="-mt-12 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+              <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-[#EEECE3] text-3xl font-semibold text-[#214C3D]">
+                {user.fullName?.charAt(0)?.toUpperCase()}
+              </div>
 
-        <h2 className="mt-6 font-semibold text-brand">About</h2>
-        <p className="mt-1 text-gray-700">{profile.bio}</p>
-
-        {profile.skills.length > 0 && (
-          <>
-            <h2 className="mt-6 font-semibold text-brand">Skills</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {profile.skills.map((s) => (
-                <span
-                  key={s}
-                  className="rounded-full bg-surface px-3 py-1 text-sm"
-                >
-                  {s}
+              {profile.verificationStatus === "verified" && (
+                <span className="self-start bg-[#E8F1EA] px-4 py-2 text-xs font-semibold text-[#39714D] sm:mb-2">
+                  ✓ Verified provider
                 </span>
-              ))}
+              )}
             </div>
-          </>
-        )}
 
-        {profile.serviceAreas.length > 0 && (
-          <>
-            <h2 className="mt-6 font-semibold text-brand">Service areas</h2>
-            <p className="mt-1 text-gray-700">
-              {profile.serviceAreas
-                .map((a) => (a.area ? `${a.area}, ${a.city}` : a.city))
-                .join(" · ")}
-            </p>
-          </>
-        )}
+            <h1 className="mt-5 text-3xl font-semibold text-[#214C3D]">
+              {user.fullName}
+            </h1>
+            <p className="mt-2 text-sm text-[#77786F]">{user.location}</p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <span className="bg-[#EEECE3] px-4 py-2 text-sm text-[#214C3D]">
+                {profile.experienceYears} years experience
+              </span>
+              <span className="bg-[#F8F1E1] px-4 py-2 text-sm text-[#876728]">
+                ★ {Number(profile.averageRating || 0).toFixed(1)} ·{" "}
+                {profile.totalReviews} reviews
+              </span>
+            </div>
+
+            <div className="mt-10 border-t border-[#EEEAE2] pt-7">
+              <h2 className="text-xl font-semibold text-[#214C3D]">About</h2>
+              <p className="mt-3 whitespace-pre-line text-sm leading-8 text-[#666B62]">
+                {profile.bio || "This provider has not added a biography yet."}
+              </p>
+            </div>
+
+            {profile.skills?.length > 0 && (
+              <div className="mt-9 border-t border-[#EEEAE2] pt-7">
+                <h2 className="text-xl font-semibold text-[#214C3D]">
+                  Skills and expertise
+                </h2>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {profile.skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="bg-[#F1EFE8] px-4 py-2 text-sm text-[#526458]"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {profile.serviceAreas?.length > 0 && (
+              <div className="mt-9 border-t border-[#EEEAE2] pt-7">
+                <h2 className="text-xl font-semibold text-[#214C3D]">
+                  Service areas
+                </h2>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {profile.serviceAreas.map((area, index) => (
+                    <span
+                      key={index}
+                      className="bg-[#F1EFE8] px-4 py-2 text-sm text-[#526458]"
+                    >
+                      {area.area ? `${area.area}, ${area.city}` : area.city}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-10 border-t border-[#EEEAE2] pt-7">
+              <h2 className="text-xl font-semibold text-[#214C3D]">
+                Customer reviews
+              </h2>
+              <ProviderReviews userId={user._id} />
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </main>
   );
 };
 

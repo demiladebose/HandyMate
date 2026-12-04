@@ -14,38 +14,48 @@ const Navbar = () => {
     navigate("/");
   };
 
-  const linkClass = ({ isActive }) =>
-    `px-3 py-2 rounded-lg text-sm font-medium ${
-      isActive ? "text-brand bg-brand/10" : "text-gray-700 hover:text-brand"
-    }`;
-
   const closeMenu = () => setOpen(false);
 
+  const linkClass = ({ isActive }) =>
+    `px-3 py-2 text-sm font-medium transition-colors duration-200 ${
+      isActive ? "text-[#214C3D]" : "text-[#77786F] hover:text-[#214C3D]"
+    }`;
+
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-sm">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <Link
-          to="/"
-          className="text-xl font-bold text-brand"
-          onClick={closeMenu}
-        >
-          Handy<span className="text-accent">Mate</span>
+    <header className="sticky top-0 z-50 border-b border-[#EAE7DE] bg-[#F7F5EF]/95 backdrop-blur-sm">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8 lg:px-12">
+        {/* Logo */}
+        <Link to="/" className="flex items-center">
+          <img
+            src="/handymate.png"
+            alt="HandyMate"
+            className="h-25 w-auto object-contain"
+          />
         </Link>
 
-        {/* Desktop links */}
-        <div className="hidden items-center gap-2 md:flex">
+        {/* Desktop navigation */}
+        <div className="hidden items-center gap-5 md:flex">
           <NavLink to="/" end className={linkClass}>
             Home
           </NavLink>
+
+          <NavLink to="/services" className={linkClass}>
+            Explore services
+          </NavLink>
+
           {user ? (
             <>
               <NavLink to="/dashboard" className={linkClass}>
                 Dashboard
               </NavLink>
-              <NotificationBell />
+
+              <div className="flex items-center pl-2">
+                <NotificationBell />
+              </div>
+
               <button
                 onClick={handleLogout}
-                className="ml-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold"
+                className="ml-2 rounded-md bg-[#D7A542] px-5 py-3 text-sm font-semibold text-[#292D29] transition hover:bg-[#E5B95F]"
               >
                 Log out
               </button>
@@ -55,11 +65,12 @@ const Navbar = () => {
               <NavLink to="/login" className={linkClass}>
                 Log in
               </NavLink>
+
               <Link
                 to="/register"
-                className="ml-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-light"
+                className="rounded-md bg-[#214C3D] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#17392E]"
               >
-                Sign up
+                Get started
               </Link>
             </>
           )}
@@ -67,56 +78,73 @@ const Navbar = () => {
 
         {/* Mobile menu button */}
         <button
-          className="rounded-lg p-2 text-brand md:hidden"
+          type="button"
           onClick={() => setOpen(!open)}
-          aria-label="Toggle menu"
+          aria-label="Toggle navigation menu"
+          aria-expanded={open}
+          className="rounded-md border border-[#E4E0D7] px-3 py-2 text-xl text-[#214C3D] transition hover:bg-white md:hidden"
         >
-          {open ? "✕" : "☰"}
+          {open ? "×" : "☰"}
         </button>
       </nav>
 
-      {/* Mobile menu */}
+      {/* Mobile navigation */}
       {open && (
-        <div className="flex flex-col gap-1 border-t px-4 pb-4 pt-2 md:hidden">
-          <NavLink to="/" end className={linkClass} onClick={closeMenu}>
-            Home
-          </NavLink>
-          <NavLink to="/services" className={linkClass}>
-            Services
-          </NavLink>
-          {user ? (
-            <>
-              <NavLink
-                to="/dashboard"
-                className={linkClass}
-                onClick={closeMenu}
-              >
-                Dashboard
-              </NavLink>
-              <NavLink to="/bookings" className={linkClass}>
-                Bookings
-              </NavLink>
-              <button
-                onClick={handleLogout}
-                className="mt-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold"
-              >
-                Log out
-              </button>
-            </>
-          ) : (
-            <>
-              <NavLink to="/login" className={linkClass} onClick={closeMenu}>
-                Log in
-              </NavLink>
-              <Link
-                to="/register"
-                onClick={closeMenu}
-                className="mt-2 rounded-lg bg-brand px-4 py-2 text-center text-sm font-semibold text-white"
-              >
-                Sign up
-              </Link>
-            </>
-          )}
+        <div className="border-t border-[#EAE7DE] bg-[#F7F5EF] px-5 pb-5 pt-3 md:hidden">
+          <div className="flex flex-col gap-2">
+            <NavLink to="/" end className={linkClass} onClick={closeMenu}>
+              Home
+            </NavLink>
+
+            <NavLink to="/services" className={linkClass} onClick={closeMenu}>
+              Explore services
+            </NavLink>
+
+            {user ? (
+              <>
+                <NavLink
+                  to="/dashboard"
+                  className={linkClass}
+                  onClick={closeMenu}
+                >
+                  Dashboard
+                </NavLink>
+
+                <NavLink
+                  to="/bookings"
+                  className={linkClass}
+                  onClick={closeMenu}
+                >
+                  Bookings
+                </NavLink>
+
+                <div className="px-3 py-2">
+                  <NotificationBell />
+                </div>
+
+                <button
+                  onClick={handleLogout}
+                  className="mt-2 rounded-md bg-[#D7A542] px-5 py-3 text-left text-sm font-semibold text-[#292D29]"
+                >
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login" className={linkClass} onClick={closeMenu}>
+                  Log in
+                </NavLink>
+
+                <Link
+                  to="/register"
+                  onClick={closeMenu}
+                  className="mt-2 rounded-md bg-[#214C3D] px-5 py-3 text-center text-sm font-semibold text-white"
+                >
+                  Get started
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       )}
     </header>

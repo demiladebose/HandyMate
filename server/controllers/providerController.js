@@ -148,18 +148,29 @@ const getProviders = async (req, res) => {
 };
 
 // GET /api/providers/:id  (public) - never exposes email or phone
+
 const getProvider = async (req, res) => {
   try {
-    const profile = await ProviderProfile.findById(req.params.id).populate(
-      "user",
-      "fullName location profileImage"
-    );
+    const mongoose = require("mongoose");
+
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid provider ID" });
+    }
+
+    const profile = await ProviderProfile.findOne({
+      $or: [{ _id: req.params.id }, { user: req.params.id }],
+    }).populate("user", "fullName location profileImage");
+
     if (!profile) {
       return res.status(404).json({ message: "Provider not found" });
     }
+
     return res.status(200).json({ profile });
   } catch (error) {
-    return res.status(400).json({ message: "Invalid provider id" });
+    return res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
   }
 };
 
