@@ -25,6 +25,9 @@ app.use("/api/services", serviceRoutes);
 
 const bookingRoutes = require("./routes/bookingRoutes");
 app.use("/api/bookings", bookingRoutes);
+
+const notificationRoutes = require("./routes/notificationRoutes");
+app.use("/api/notifications", notificationRoutes);
 // Test route
 app.get("/", (req, res) => {
   res.status(200).json({

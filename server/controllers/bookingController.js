@@ -2,12 +2,25 @@ const Booking = require("../models/Booking");
 const ServiceListing = require("../models/ServiceListing");
 const ProviderProfile = require("../models/ProviderProfile");
 const { applyAction, getRole } = require("../services/bookingService");
+const { createNotification } = require("../services/notificationService");
 
 const populateBooking = (query) =>
   query
     .populate("service", "title price pricingType")
     .populate("customer", "fullName")
     .populate("provider", "fullName");
+
+// What the OTHER person is told after each action
+const NOTIFY = {
+  accept: ["Booking accepted", "accepted your booking request"],
+  decline: ["Booking declined", "declined your booking request"],
+  "counter-offer": ["New counter-offer", "sent you a counter-offer"],
+  "accept-offer": ["Offer accepted", "accepted your counter-offer"],
+  start: ["Service started", "has started your service"],
+  complete: ["Service completed", "marked your service as completed"],
+  cancel: ["Booking cancelled", "cancelled the booking"],
+  dispute: ["Booking disputed", "raised a dispute on the booking"],
+};
 
 // POST /api/bookings
 const createBooking = async (req, res) => {
@@ -70,6 +83,13 @@ const createBooking = async (req, res) => {
       estimatedDuration: service.estimatedDuration,
       agreedPrice: service.price, // taken from the listing, never from the client
       statusHistory: [{ status: "pending", by: req.user._id }],
+    });
+
+    await createNotification({
+      user: service.provider,
+      title: "New booking request",
+      message: `${req.user.fullName} requested "${service.title}"`,
+      relatedBooking: booking._id,
     });
 
     return res.status(201).json({ message: "Booking request sent", booking });
@@ -139,6 +159,20 @@ const updateBookingStatus = async (req, res) => {
     }
 
     await booking.save();
+
+    // Tell the other person what happened
+    const note = NOTIFY[req.params.action];
+    if (note) {
+      const actedAsProvider =
+        booking.provider.toString() === req.user._id.toString();
+      await createNotification({
+        user: actedAsProvider ? booking.customer : booking.provider,
+        title: note[0],
+        message: `${req.user.fullName} ${note[1]}`,
+        relatedBooking: booking._id,
+      });
+    }
+
     return res
       .status(200)
       .json({ message: `Booking ${booking.status}`, booking });

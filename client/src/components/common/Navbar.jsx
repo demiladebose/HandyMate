@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import NotificationBell from "./NotificationBell";
 
 const Navbar = () => {
   const { user, logout } = useAuth();
@@ -41,6 +42,7 @@ const Navbar = () => {
               <NavLink to="/dashboard" className={linkClass}>
                 Dashboard
               </NavLink>
+              <NotificationBell />
               <button
                 onClick={handleLogout}
                 className="ml-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold"

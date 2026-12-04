@@ -13,6 +13,7 @@ import ServiceForm from "../pages/provider/ServiceForm";
 import ProtectedRoute from "./ProtectedRoute";
 import MyBookings from "../pages/MyBookings";
 import BookingDetails from "../pages/BookingDetails";
+import Notifications from "../pages/Notifications";
 
 const providerOnly = (el) => (
   <ProtectedRoute roles={["provider"]}>{el}</ProtectedRoute>
@@ -65,6 +66,14 @@ const AppRoutes = () => (
       <Route
         path="/provider/services/:id/edit"
         element={providerOnly(<ServiceForm />)}
+      />
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute>
+            <Notifications />
+          </ProtectedRoute>
+        }
       />
 
       <Route path="*" element={<p className="p-8">Page not found</p>} />
