@@ -39,8 +39,12 @@ const Login = () => {
     <main className="flex min-h-[calc(100vh-70px)] items-center justify-center bg-[#F7F5EF] px-5 py-12">
       <div className="grid w-full max-w-5xl overflow-hidden border border-[#E9E5DC] bg-white md:grid-cols-2">
         <div className="hidden flex-col justify-between bg-[#214C3D] p-10 text-white md:flex lg:p-14">
-          <Link to="/" className="text-2xl font-bold">
-            Handy<span className="text-[#D7A542]">Mate.</span>
+          <Link to="/">
+            <img
+              src="/handymate.png"
+              alt="HandyMate"
+              className="h-[150px] w-auto object-contain"
+            />
           </Link>
 
           <div>

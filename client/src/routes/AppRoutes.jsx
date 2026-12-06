@@ -14,6 +14,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import MyBookings from "../pages/MyBookings";
 import BookingDetails from "../pages/BookingDetails";
 import Notifications from "../pages/Notifications";
+import AdminDashboard from "../pages/admin/AdminDashboard";
 
 const providerOnly = (el) => (
   <ProtectedRoute roles={["provider"]}>{el}</ProtectedRoute>
@@ -72,6 +73,14 @@ const AppRoutes = () => (
         element={
           <ProtectedRoute>
             <Notifications />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute roles={["admin"]}>
+            <AdminDashboard />
           </ProtectedRoute>
         }
       />

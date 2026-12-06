@@ -12,11 +12,10 @@ const ServiceCard = ({ service }) => {
     >
       {/* Service image */}
       <div className="relative h-52 overflow-hidden bg-[#EEECE3]">
-        {service.imageUrl ? (
+        {service.images?.length > 0 ? (
           <img
-            src={service.imageUrl}
+            src={service.images[0]}
             alt={service.title}
-            loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
@@ -55,14 +54,23 @@ const ServiceCard = ({ service }) => {
 
         {/* Provider */}
         <div className="mt-5 flex items-center gap-2 border-t border-[#EEEAE2] pt-4">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF0E9] text-xs font-semibold text-[#214C3D]">
-            {providerName.charAt(0).toUpperCase()}
-          </div>
+          {service.provider?.profileImage ? (
+            <img
+              src={service.provider.profileImage}
+              alt={providerName}
+              className="h-8 w-8 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF0E9] text-xs font-semibold text-[#214C3D]">
+              {providerName.charAt(0).toUpperCase()}
+            </div>
+          )}
 
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-[#526458]">
               {providerName}
             </p>
+
             {service.provider?.location && (
               <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-[#929188]">
                 <MapPin size={11} />

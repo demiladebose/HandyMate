@@ -1,11 +1,13 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import ProfileImageUpload from "../components/common/ProfileImageUpload";
 
 const Dashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   if (!user) return null;
+  if (user.role === "admin") return <Navigate to="/admin" replace />;
 
   const isProvider = user.role === "provider";
 
@@ -66,14 +68,12 @@ const Dashboard = () => {
             </p>
           </div>
 
-          <div className="rounded-md bg-white px-5 py-4">
-            <p className="text-xs uppercase tracking-widest text-[#A17B3D]">
-              Your account
-            </p>
-            <p className="mt-1 font-semibold capitalize text-[#214C3D]">
+          <div className="bg-white px-5 py-4">
+            <ProfileImageUpload />
+            <p className="mt-3 font-semibold capitalize text-[#214C3D]">
               {user.role}
             </p>
-            <p className="mt-1 text-sm text-[#77786F]">{user.location}</p>
+            <p className="text-sm text-[#77786F]">{user.location}</p>
           </div>
         </div>
 

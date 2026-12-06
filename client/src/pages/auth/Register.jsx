@@ -53,39 +53,58 @@ const Register = () => {
   return (
     <main className="min-h-screen bg-[#F7F5EF] px-5 py-12 sm:px-8">
       <div className="mx-auto grid max-w-5xl overflow-hidden border border-[#E9E5DC] bg-white md:grid-cols-[0.8fr_1.2fr]">
-        <div className="hidden flex-col justify-between bg-[#214C3D] p-10 text-white md:flex lg:p-12">
-          <Link to="/" className="text-2xl font-bold">
-            Handy<span className="text-[#D7A542]">Mate.</span>
+        {/* Branding panel */}
+        <div className="hidden flex-col bg-[#214C3D] p-10 text-white md:flex lg:p-12">
+          {/* Logo */}
+          <Link to="/" className="mb-8 block w-fit">
+            <img
+              src="/handymate.png"
+              alt="HandyMate"
+              className="h-[110px] w-auto max-w-[280px] object-contain object-left"
+            />
           </Link>
 
+          {/* Branding text */}
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-[#E0BD78]">
               YOUR NEXT STEP STARTS HERE
             </p>
+
             <h2 className="mt-5 text-4xl font-semibold leading-tight">
               Find help. Share skills. Make life easier.
             </h2>
+
             <p className="mt-5 text-sm leading-8 text-white/70">
               Whether you need an extra hand or have a skill worth sharing,
               there's a place for you on HandyMate.
             </p>
           </div>
 
-          <p className="text-xs text-white/50">Welcome to HandyMate.</p>
+          <p className="mt-auto pt-16 text-xs text-white/50">
+            Welcome to HandyMate.
+          </p>
         </div>
 
+        {/* Registration form */}
         <div className="p-6 sm:p-10 lg:p-12">
-          <Link to="/" className="text-xl font-bold text-[#214C3D] md:hidden">
-            Handy<span className="text-[#D7A542]">Mate.</span>
+          {/* Mobile logo */}
+          <Link to="/" className="mb-6 block w-fit md:hidden">
+            <img
+              src="/handymate.png"
+              alt="HandyMate"
+              className="h-[75px] w-auto max-w-[240px] object-contain object-left"
+            />
           </Link>
 
-          <div className="mt-5 md:mt-0">
+          <div className="mt-2 md:mt-0">
             <p className="text-xs font-semibold uppercase tracking-widest text-[#A17B3D]">
               JOIN HANDYMATE
             </p>
+
             <h1 className="mt-3 text-3xl font-semibold text-[#214C3D]">
               Create your account.
             </h1>
+
             <p className="mt-2 text-sm text-[#77786F]">Let's get you set up.</p>
           </div>
 

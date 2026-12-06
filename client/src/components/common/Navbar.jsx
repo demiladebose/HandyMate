@@ -23,13 +23,13 @@ const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#EAE7DE] bg-[#F7F5EF]/95 backdrop-blur-sm">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8 lg:px-12">
+      <nav className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
         {/* Logo */}
         <Link to="/" className="flex items-center">
           <img
             src="/handymate.png"
             alt="HandyMate"
-            className="h-25 w-auto object-contain"
+            className="h-15 w-auto object-contain"
           />
         </Link>
 

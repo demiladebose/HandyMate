@@ -13,6 +13,7 @@ const formatUser = (user) => ({
   phone: user.phone,
   role: user.role,
   location: user.location,
+  profileImage: user.profileImage,
 });
 
 // Register

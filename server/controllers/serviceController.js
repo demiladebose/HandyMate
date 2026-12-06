@@ -1,10 +1,29 @@
+const uploadToCloudinary = require("../utils/uploadToCloudinary");
 const ServiceListing = require("../models/ServiceListing");
 const Category = require("../models/Category");
 const ProviderProfile = require("../models/ProviderProfile");
 
 const PRICING_TYPES = ["fixed", "hourly", "per_item", "negotiable"];
+const MAX_IMAGES = 4;
 
-// POST /api/services  (provider)
+const uploadFiles = async (files = []) => {
+  const results = await Promise.all(
+    files.map((f) => uploadToCloudinary(f.buffer, "services"))
+  );
+  return results.map((r) => r.secure_url);
+};
+
+const parseList = (value) => {
+  if (!value) return [];
+  try {
+    const list = JSON.parse(value);
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+};
+
+// POST /api/services
 const createService = async (req, res) => {
   try {
     const profile = await ProviderProfile.findOne({ user: req.user._id });
@@ -23,17 +42,21 @@ const createService = async (req, res) => {
       estimatedDuration,
     } = req.body;
 
-    if (!category || !title || !description || price === undefined) {
-      return res
-        .status(400)
-        .json({
-          message: "Category, title, description and price are required",
-        });
+    if (
+      !category ||
+      !title ||
+      !description ||
+      price === undefined ||
+      price === ""
+    ) {
+      return res.status(400).json({
+        message: "Category, title, description and price are required",
+      });
     }
     if (pricingType && !PRICING_TYPES.includes(pricingType)) {
       return res.status(400).json({ message: "Invalid pricing type" });
     }
-    if (Number(price) < 0 || Number.isNaN(Number(price))) {
+    if (Number.isNaN(Number(price)) || Number(price) < 0) {
       return res
         .status(400)
         .json({ message: "Price must be a positive number" });
@@ -44,11 +67,15 @@ const createService = async (req, res) => {
       return res.status(400).json({ message: "Invalid or inactive category" });
     }
 
+    // Upload only after the data is valid
+    const images = await uploadFiles(req.files);
+
     const service = await ServiceListing.create({
       provider: req.user._id,
       category,
       title,
       description,
+      images,
       price: Number(price),
       pricingType: pricingType || "fixed",
       estimatedDuration: estimatedDuration
@@ -64,7 +91,7 @@ const createService = async (req, res) => {
   }
 };
 
-// GET /api/services/mine  (provider)
+// GET /api/services/mine
 const getMyServices = async (req, res) => {
   try {
     const services = await ServiceListing.find({ provider: req.user._id })
@@ -78,7 +105,7 @@ const getMyServices = async (req, res) => {
   }
 };
 
-// GET /api/services  (public, active only)
+// GET /api/services
 const getServices = async (req, res) => {
   try {
     const page = Math.max(parseInt(req.query.page) || 1, 1);
@@ -95,7 +122,7 @@ const getServices = async (req, res) => {
     const [services, total] = await Promise.all([
       ServiceListing.find(filter)
         .populate("category", "name icon")
-        .populate("provider", "fullName location")
+        .populate("provider", "fullName location profileImage")
         .sort("-createdAt")
         .skip((page - 1) * limit)
         .limit(limit),
@@ -115,12 +142,13 @@ const getServices = async (req, res) => {
   }
 };
 
-// GET /api/services/:id  (public)
+// GET /api/services/:id
 const getService = async (req, res) => {
   try {
     const service = await ServiceListing.findById(req.params.id)
       .populate("category", "name icon")
-      .populate("provider", "fullName location");
+      .populate("provider", "fullName location profileImage");
+
     if (!service || !service.isActive) {
       return res.status(404).json({ message: "Service not found" });
     }
@@ -130,7 +158,7 @@ const getService = async (req, res) => {
   }
 };
 
-// PUT /api/services/:id  (owner only)
+// PUT /api/services/:id
 const updateService = async (req, res) => {
   try {
     const service = await ServiceListing.findById(req.params.id);
@@ -161,15 +189,35 @@ const updateService = async (req, res) => {
     }
     if (title !== undefined) service.title = title;
     if (description !== undefined) service.description = description;
-    if (price !== undefined) service.price = Number(price);
+    if (price !== undefined) {
+      if (Number.isNaN(Number(price)) || Number(price) < 0) {
+        return res.status(400).json({ message: "Invalid price" });
+      }
+      service.price = Number(price);
+    }
     if (pricingType !== undefined) {
       if (!PRICING_TYPES.includes(pricingType)) {
         return res.status(400).json({ message: "Invalid pricing type" });
       }
       service.pricingType = pricingType;
     }
-    if (estimatedDuration !== undefined)
+    if (estimatedDuration !== undefined && estimatedDuration !== "") {
       service.estimatedDuration = Number(estimatedDuration);
+    }
+
+    // Remove photos the provider deleted, then add new ones
+    const removed = parseList(req.body.removedImages);
+    const kept = (service.images || []).filter((url) => !removed.includes(url));
+    const incoming = req.files || [];
+
+    if (kept.length + incoming.length > MAX_IMAGES) {
+      return res.status(400).json({
+        message: `A service can have at most ${MAX_IMAGES} photos`,
+      });
+    }
+
+    const uploaded = await uploadFiles(incoming);
+    service.images = [...kept, ...uploaded];
 
     await service.save();
     return res.status(200).json({ message: "Service updated", service });
@@ -180,7 +228,7 @@ const updateService = async (req, res) => {
   }
 };
 
-// PUT /api/services/:id/status  (owner only)
+// PUT /api/services/:id/status
 const toggleServiceStatus = async (req, res) => {
   try {
     const { isActive } = req.body;
@@ -204,7 +252,7 @@ const toggleServiceStatus = async (req, res) => {
   }
 };
 
-// DELETE /api/services/:id  (owner only)
+// DELETE /api/services/:id
 const deleteService = async (req, res) => {
   try {
     const service = await ServiceListing.findById(req.params.id);

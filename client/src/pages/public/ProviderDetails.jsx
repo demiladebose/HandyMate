@@ -46,9 +46,17 @@ const ProviderDetails = () => {
 
           <div className="px-6 pb-8 sm:px-10">
             <div className="-mt-12 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-              <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-[#EEECE3] text-3xl font-semibold text-[#214C3D]">
-                {user.fullName?.charAt(0)?.toUpperCase()}
-              </div>
+              {user.profileImage ? (
+                <img
+                  src={user.profileImage}
+                  alt={user.fullName}
+                  className="h-24 w-24 rounded-full border-4 border-white bg-[#EEECE3] object-cover"
+                />
+              ) : (
+                <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-[#EEECE3] text-3xl font-semibold text-[#214C3D]">
+                  {user.fullName?.charAt(0)?.toUpperCase()}
+                </div>
+              )}
 
               {profile.verificationStatus === "verified" && (
                 <span className="self-start bg-[#E8F1EA] px-4 py-2 text-xs font-semibold text-[#39714D] sm:mb-2">
