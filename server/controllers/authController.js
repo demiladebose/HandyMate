@@ -1,3 +1,5 @@
+const crypto = require("crypto");
+const { sendEmail } = require("../services/emailService");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
@@ -114,5 +116,100 @@ const loginUser = async (req, res) => {
 const getMe = async (req, res) => {
   return res.status(200).json({ user: formatUser(req.user) });
 };
+const hashToken = (token) =>
+  crypto.createHash("sha256").update(token).digest("hex");
 
-module.exports = { registerUser, loginUser, getMe };
+// POST /api/auth/forgot-password
+const forgotPassword = async (req, res) => {
+  // Same answer whether or not the email exists
+  const generic = {
+    message: "If an account exists for that email, a reset link has been sent.",
+  };
+
+  try {
+    const email = (req.body.email || "").toLowerCase().trim();
+    if (!email) {
+      return res.status(400).json({ message: "Please enter your email" });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user || user.isActive === false) {
+      return res.status(200).json(generic);
+    }
+
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    await User.updateOne(
+      { _id: user._id },
+      {
+        passwordResetToken: hashToken(rawToken),
+        passwordResetExpires: new Date(Date.now() + 15 * 60 * 1000),
+      }
+    );
+
+    const link = `${
+      process.env.CLIENT_URL || "http://localhost:5173"
+    }/reset-password/${rawToken}`;
+
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: "Reset your HandyMate password",
+        text: `Hi ${user.fullName},\n\nUse this link to reset your password. It expires in 15 minutes:\n${link}\n\nIf you did not ask for this, you can ignore this email.`,
+        html: `<p>Hi ${user.fullName},</p><p>Use the button below to reset your password. The link expires in 15 minutes.</p><p><a href="${link}">Reset my password</a></p><p>If you did not ask for this, you can ignore this email.</p>`,
+      });
+    } catch (mailError) {
+      console.error("Reset email failed:", mailError.message);
+    }
+
+    return res.status(200).json(generic);
+  } catch (error) {
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+// POST /api/auth/reset-password   body: { token, password }
+const resetPassword = async (req, res) => {
+  try {
+    const { token, password } = req.body;
+
+    if (!token || !password) {
+      return res
+        .status(400)
+        .json({ message: "Token and new password are required" });
+    }
+    if (password.length < 6) {
+      return res
+        .status(400)
+        .json({ message: "Password must be at least 6 characters" });
+    }
+
+    const user = await User.findOne({
+      passwordResetToken: hashToken(token),
+      passwordResetExpires: { $gt: new Date() },
+    }).select("+password");
+
+    if (!user) {
+      return res
+        .status(400)
+        .json({ message: "This reset link is invalid or has expired" });
+    }
+
+    user.password = await bcrypt.hash(password, 10);
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    await user.save();
+
+    return res
+      .status(200)
+      .json({ message: "Password reset successful. You can now log in." });
+  } catch (error) {
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+module.exports = {
+  registerUser,
+  loginUser,
+  getMe,
+  forgotPassword,
+  resetPassword,
+};

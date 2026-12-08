@@ -74,6 +74,12 @@ const Dashboard = () => {
               {user.role}
             </p>
             <p className="text-sm text-[#77786F]">{user.location}</p>
+            <Link
+              to="/account/password"
+              className="mt-2 block text-sm font-semibold text-[#214C3D]"
+            >
+              Change password
+            </Link>
           </div>
         </div>
 

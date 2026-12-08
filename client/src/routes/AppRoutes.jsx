@@ -15,6 +15,9 @@ import MyBookings from "../pages/MyBookings";
 import BookingDetails from "../pages/BookingDetails";
 import Notifications from "../pages/Notifications";
 import AdminDashboard from "../pages/admin/AdminDashboard";
+import ForgotPassword from "../pages/auth/ForgotPassword";
+import ResetPassword from "../pages/auth/ResetPassword";
+import ChangePassword from "../pages/ChangePassword";
 
 const providerOnly = (el) => (
   <ProtectedRoute roles={["provider"]}>{el}</ProtectedRoute>
@@ -81,6 +84,16 @@ const AppRoutes = () => (
         element={
           <ProtectedRoute roles={["admin"]}>
             <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
+      <Route
+        path="/account/password"
+        element={
+          <ProtectedRoute>
+            <ChangePassword />
           </ProtectedRoute>
         }
       />

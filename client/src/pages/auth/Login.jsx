@@ -116,6 +116,12 @@ const Login = () => {
                 className={inputClass}
               />
             </div>
+            <Link
+              to="/forgot-password"
+              className="text-sm font-semibold text-[#214C3D]"
+            >
+              Forgot password?
+            </Link>
 
             <button
               type="submit"

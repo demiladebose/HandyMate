@@ -1,5 +1,8 @@
 const express = require("express");
-const { updateProfileImage } = require("../controllers/userController");
+const {
+  updateProfileImage,
+  changePassword,
+} = require("../controllers/userController");
 const { protect } = require("../middleware/authMiddleware");
 const { upload, handleUpload } = require("../middleware/uploadMiddleware");
 
@@ -11,5 +14,6 @@ router.put(
   handleUpload(upload.single("image")),
   updateProfileImage
 );
+router.put("/me/password", protect, changePassword);
 
 module.exports = router;
