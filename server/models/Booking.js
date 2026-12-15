@@ -1,5 +1,53 @@
 const mongoose = require("mongoose");
 
+const disputeSchema = new mongoose.Schema(
+  {
+    reason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+    details: {
+      type: String,
+      trim: true,
+      maxlength: 2000,
+      default: "",
+    },
+    raisedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    raisedAt: Date,
+    previousStatus: {
+      type: String,
+      enum: ["in_progress", "completed"],
+    },
+    status: {
+      type: String,
+      enum: ["open", "resolved", "dismissed"],
+      default: "open",
+    },
+    resolution: {
+      type: String,
+      enum: ["completed", "cancelled", ""],
+      default: "",
+    },
+    resolutionNotes: {
+      type: String,
+      trim: true,
+      maxlength: 2000,
+      default: "",
+    },
+    resolvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    resolvedAt: Date,
+  },
+  { _id: false }
+);
+
 const bookingSchema = new mongoose.Schema(
   {
     customer: {
@@ -17,7 +65,12 @@ const bookingSchema = new mongoose.Schema(
       ref: "ServiceListing",
       required: true,
     },
-    description: { type: String, required: true, trim: true, maxlength: 1000 },
+    description: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 1000,
+    },
     location: {
       address: { type: String, required: true, trim: true },
       city: { type: String, required: true, trim: true },
@@ -49,6 +102,10 @@ const bookingSchema = new mongoose.Schema(
     cancellationReason: { type: String, default: "" },
     completedAt: Date,
     cancelledAt: Date,
+    dispute: {
+      type: disputeSchema,
+      default: undefined,
+    },
     statusHistory: [
       {
         status: String,
@@ -62,5 +119,6 @@ const bookingSchema = new mongoose.Schema(
 
 bookingSchema.index({ customer: 1, createdAt: -1 });
 bookingSchema.index({ provider: 1, createdAt: -1 });
+bookingSchema.index({ status: 1, "dispute.status": 1 });
 
 module.exports = mongoose.model("Booking", bookingSchema);

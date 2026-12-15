@@ -2,7 +2,14 @@ import { useEffect, useState } from "react";
 import * as adminApi from "../../services/adminApi";
 import { formatCurrency } from "../../utils/formatCurrency";
 
-const TABS = ["Overview", "Users", "Providers", "Categories", "Bookings"];
+const TABS = [
+  "Overview",
+  "Users",
+  "Providers",
+  "Categories",
+  "Bookings",
+  "Disputes",
+];
 
 const box = "border border-[#E7E3D9] bg-white";
 const input =
@@ -52,6 +59,7 @@ const Overview = () => {
     ["Reviews", s.reviews],
     ["Awaiting verification", s.pendingVerifications],
     ["Completed job value", formatCurrency(s.completedValue)],
+    ["Open disputes", s.openDisputes ?? 0],
   ];
 
   return (
@@ -413,6 +421,300 @@ const BookingsTab = () => {
   );
 };
 
+/* ---------- Disputes ---------- */
+const DisputesTab = () => {
+  const [disputes, setDisputes] = useState([]);
+  const [status, setStatus] = useState("open");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
+
+  const load = async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const data = await adminApi.getAdminDisputes({
+        status,
+      });
+
+      setDisputes(data.disputes || []);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not load disputes.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [status]);
+
+  const resolve = async (bookingId, resolution) => {
+    const notes = window.prompt(
+      `Add notes explaining why this dispute is being resolved as ${resolution}.`
+    );
+
+    if (notes === null) return;
+
+    setBusyId(bookingId);
+    setError("");
+
+    try {
+      await adminApi.resolveDisputeRequest(bookingId, {
+        resolution,
+        notes,
+      });
+
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not resolve dispute.");
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const dismiss = async (bookingId) => {
+    const notes = window.prompt("Explain why this dispute is being dismissed.");
+
+    if (notes === null) return;
+
+    setBusyId(bookingId);
+    setError("");
+
+    try {
+      await adminApi.dismissDisputeRequest(bookingId, {
+        notes,
+      });
+
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not dismiss dispute.");
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const dateLabel = (date) =>
+    date
+      ? new Date(date).toLocaleString("en-NG", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })
+      : "Not available";
+
+  return (
+    <div>
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-xl font-semibold text-[#214C3D]">
+            Booking disputes
+          </h2>
+
+          <p className="mt-1 text-sm text-[#77786F]">
+            Review complaints and make decisions on disputed bookings.
+          </p>
+        </div>
+
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className={input}
+        >
+          <option value="open">Open disputes</option>
+          <option value="resolved">Resolved disputes</option>
+          <option value="dismissed">Dismissed disputes</option>
+          <option value="all">All disputes</option>
+        </select>
+      </div>
+
+      {error && (
+        <div className="mb-5 border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      {loading && (
+        <p className="py-8 text-sm text-[#77786F]">Loading disputes...</p>
+      )}
+
+      {!loading && disputes.length === 0 && (
+        <div className={`${box} px-6 py-14 text-center`}>
+          <h3 className="font-semibold text-[#214C3D]">No disputes found</h3>
+
+          <p className="mt-2 text-sm text-[#77786F]">
+            There are no disputes in this category.
+          </p>
+        </div>
+      )}
+
+      {!loading && (
+        <div className="space-y-5">
+          {disputes.map((booking) => {
+            const dispute = booking.dispute;
+            const isBusy = busyId === booking._id;
+
+            return (
+              <article key={booking._id} className={`${box} overflow-hidden`}>
+                <div className="flex flex-col justify-between gap-3 border-b border-[#EAE6DE] bg-[#FCFBF8] p-5 sm:flex-row sm:items-center">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#A17B3D]">
+                      Disputed booking
+                    </p>
+
+                    <h3 className="mt-1 text-lg font-semibold text-[#214C3D]">
+                      {booking.service?.title || "Service booking"}
+                    </h3>
+
+                    <p className="mt-1 text-xs text-[#929188]">
+                      Submitted: {dateLabel(dispute?.raisedAt)}
+                    </p>
+                  </div>
+
+                  <Badge
+                    tone={
+                      dispute?.status === "resolved"
+                        ? "green"
+                        : dispute?.status === "dismissed"
+                        ? "gray"
+                        : "yellow"
+                    }
+                  >
+                    {dispute?.status || "open"}
+                  </Badge>
+                </div>
+
+                <div className="space-y-5 p-5">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <p className="text-xs text-[#929188]">Customer</p>
+
+                      <p className="mt-1 text-sm font-medium text-[#343D37]">
+                        {booking.customer?.fullName || "Not available"}
+                      </p>
+
+                      <p className="text-xs text-[#77786F]">
+                        {booking.customer?.email}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#929188]">Service provider</p>
+
+                      <p className="mt-1 text-sm font-medium text-[#343D37]">
+                        {booking.provider?.fullName || "Not available"}
+                      </p>
+
+                      <p className="text-xs text-[#77786F]">
+                        {booking.provider?.email}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 border-y border-[#EAE6DE] py-4 sm:grid-cols-2">
+                    <div>
+                      <p className="text-xs text-[#929188]">Booking price</p>
+
+                      <p className="mt-1 font-semibold text-[#214C3D]">
+                        {formatCurrency(booking.agreedPrice)}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#929188]">Raised by</p>
+
+                      <p className="mt-1 text-sm font-medium text-[#343D37]">
+                        {dispute?.raisedBy?.fullName || "Not available"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#A17B3D]">
+                      Dispute reason
+                    </p>
+
+                    <p className="mt-2 text-sm font-medium leading-6 text-[#343D37]">
+                      {dispute?.reason || "No reason provided"}
+                    </p>
+                  </div>
+
+                  {dispute?.details && (
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[#A17B3D]">
+                        Additional details
+                      </p>
+
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#62675F]">
+                        {dispute.details}
+                      </p>
+                    </div>
+                  )}
+
+                  {dispute?.resolutionNotes && (
+                    <div className="border-t border-[#EAE6DE] pt-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[#A17B3D]">
+                        Admin decision notes
+                      </p>
+
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#62675F]">
+                        {dispute.resolutionNotes}
+                      </p>
+
+                      <p className="mt-2 text-xs text-[#929188]">
+                        Decision: {dispute.resolution || dispute.status}
+                        {" · "}
+                        {dateLabel(dispute.resolvedAt)}
+                      </p>
+                    </div>
+                  )}
+
+                  {dispute?.status === "open" && (
+                    <div className="flex flex-wrap gap-3 border-t border-[#EAE6DE] pt-5">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => resolve(booking._id, "completed")}
+                        className="bg-[#214C3D] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#183B2F] disabled:opacity-50"
+                      >
+                        Resolve as completed
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => resolve(booking._id, "cancelled")}
+                        className="border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                      >
+                        Resolve as cancelled
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => dismiss(booking._id)}
+                        className="border border-[#DCD8CE] px-4 py-2.5 text-sm font-semibold text-[#77786F] transition hover:bg-[#F8F7F3] disabled:opacity-50"
+                      >
+                        Dismiss dispute
+                      </button>
+
+                      {isBusy && (
+                        <span className="self-center text-xs text-[#77786F]">
+                          Processing...
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
 /* ---------- Page ---------- */
 const AdminDashboard = () => {
   const [tab, setTab] = useState("Overview");
@@ -448,6 +750,7 @@ const AdminDashboard = () => {
         {tab === "Providers" && <ProvidersTab />}
         {tab === "Categories" && <CategoriesTab />}
         {tab === "Bookings" && <BookingsTab />}
+        {tab === "Disputes" && <DisputesTab />}
       </div>
     </main>
   );

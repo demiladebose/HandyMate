@@ -37,7 +37,9 @@ const BookingDetails = () => {
   const [busy, setBusy] = useState(false);
   const [offerPrice, setOfferPrice] = useState("");
   const [review, setReview] = useState(null);
-
+  const [showDisputeForm, setShowDisputeForm] = useState(false);
+  const [disputeReason, setDisputeReason] = useState("");
+  const [disputeDetails, setDisputeDetails] = useState("");
   const load = async () => {
     try {
       const d = await getBookingRequest(id);
@@ -88,6 +90,37 @@ const BookingDetails = () => {
     if (reason === null) return;
 
     act("cancel", { reason });
+  };
+  const submitDispute = async (e) => {
+    e.preventDefault();
+
+    if (disputeReason.trim().length < 5) {
+      setError("Please enter a reason with at least 5 characters.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+
+    try {
+      await bookingActionRequest(id, "dispute", {
+        reason: disputeReason.trim(),
+        details: disputeDetails.trim(),
+      });
+
+      setDisputeReason("");
+      setDisputeDetails("");
+      setShowDisputeForm(false);
+
+      await load();
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Could not submit your dispute. Please try again."
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (error && !booking) {
@@ -312,6 +345,52 @@ const BookingDetails = () => {
                 </p>
               </section>
             )}
+            {/* Existing dispute information */}
+            {booking.dispute && (
+              <section className="border border-[#E4D5B8] bg-[#FBF8F0] p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-semibold text-[#214C3D]">
+                    Dispute information
+                  </h3>
+
+                  <span className="bg-[#EFE6D3] px-3 py-1 text-xs font-semibold capitalize text-[#896630]">
+                    {booking.dispute.status}
+                  </span>
+                </div>
+
+                <p className="mt-4 text-xs font-medium uppercase tracking-wide text-[#929188]">
+                  Reason
+                </p>
+
+                <p className="mt-1 text-sm leading-6 text-[#343D37]">
+                  {booking.dispute.reason}
+                </p>
+
+                {booking.dispute.details && (
+                  <>
+                    <p className="mt-4 text-xs font-medium uppercase tracking-wide text-[#929188]">
+                      Additional details
+                    </p>
+
+                    <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-[#62675F]">
+                      {booking.dispute.details}
+                    </p>
+                  </>
+                )}
+
+                {booking.dispute.resolutionNotes && (
+                  <div className="mt-4 border-t border-[#E4D5B8] pt-4">
+                    <p className="text-xs font-medium uppercase tracking-wide text-[#929188]">
+                      Admin decision
+                    </p>
+
+                    <p className="mt-1 text-sm leading-6 text-[#343D37]">
+                      {booking.dispute.resolutionNotes}
+                    </p>
+                  </div>
+                )}
+              </section>
+            )}
 
             {/* Error message */}
             {error && (
@@ -470,7 +549,108 @@ const BookingDetails = () => {
                 Processing your request...
               </div>
             )}
+            {/* Raise a dispute */}
+            {["in_progress", "completed"].includes(s) &&
+              booking.dispute?.status !== "open" && (
+                <section className="border-t border-[#EAE6DE] pt-7">
+                  {!showDisputeForm ? (
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                      <div>
+                        <h3 className="text-sm font-semibold text-[#214C3D]">
+                          Having a problem with this booking?
+                        </h3>
 
+                        <p className="mt-1 text-sm text-[#77786F]">
+                          Contact the admin by raising a dispute for this
+                          booking.
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setShowDisputeForm(true)}
+                        className="inline-flex items-center justify-center gap-2 border border-[#A17B3D] px-5 py-3 text-sm font-semibold text-[#896630] transition hover:bg-[#FBF8F0] disabled:opacity-50"
+                      >
+                        <AlertCircle size={17} />
+                        Raise a dispute
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={submitDispute} className="space-y-4">
+                      <div>
+                        <h3 className="text-lg font-semibold text-[#214C3D]">
+                          Raise a booking dispute
+                        </h3>
+
+                        <p className="mt-1 text-sm leading-6 text-[#77786F]">
+                          Explain what went wrong. Your complaint will be sent
+                          to the HandyMate admin for review.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="mb-2 block text-sm font-medium text-[#343D37]">
+                          Reason for dispute
+                        </label>
+
+                        <input
+                          type="text"
+                          required
+                          minLength={5}
+                          maxLength={500}
+                          value={disputeReason}
+                          onChange={(e) => setDisputeReason(e.target.value)}
+                          placeholder="Briefly explain the problem"
+                          className="w-full border border-[#DCD8CE] bg-white px-4 py-3 text-sm outline-none focus:border-[#214C3D]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-2 block text-sm font-medium text-[#343D37]">
+                          Additional details
+                          <span className="ml-2 font-normal text-[#929188]">
+                            Optional
+                          </span>
+                        </label>
+
+                        <textarea
+                          rows={4}
+                          maxLength={2000}
+                          value={disputeDetails}
+                          onChange={(e) => setDisputeDetails(e.target.value)}
+                          placeholder="Provide any additional information that may help the admin review your complaint."
+                          className="w-full resize-y border border-[#DCD8CE] bg-white px-4 py-3 text-sm outline-none focus:border-[#214C3D]"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          type="submit"
+                          disabled={busy || disputeReason.trim().length < 5}
+                          className={`${primaryButton} bg-[#214C3D] text-white hover:bg-[#183B2F]`}
+                        >
+                          <Send size={16} />
+                          Submit dispute
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setShowDisputeForm(false);
+                            setDisputeReason("");
+                            setDisputeDetails("");
+                          }}
+                          className={`${primaryButton} border border-[#E4E0D7] text-[#77786F] hover:bg-[#F8F7F3]`}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </section>
+              )}
             {/* Review section */}
             {s === "completed" && (
               <section className="border-t border-[#EAE6DE] pt-7">
