@@ -70,6 +70,12 @@ const ServiceCard = ({ service }) => {
             <p className="truncate text-xs font-medium text-[#526458]">
               {providerName}
             </p>
+            {service.providerReviews > 0 && (
+              <p className="mt-0.5 text-[11px] font-medium text-[#A17B3D]">
+                ★ {Number(service.providerRating).toFixed(1)} (
+                {service.providerReviews})
+              </p>
+            )}
 
             {service.provider?.location && (
               <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-[#929188]">

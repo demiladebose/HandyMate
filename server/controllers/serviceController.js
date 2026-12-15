@@ -2,7 +2,11 @@ const uploadToCloudinary = require("../utils/uploadToCloudinary");
 const ServiceListing = require("../models/ServiceListing");
 const Category = require("../models/Category");
 const ProviderProfile = require("../models/ProviderProfile");
+const mongoose = require("mongoose");
+const User = require("../models/User");
 
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const str = (v) => (typeof v === "string" ? v.trim() : "");
 const PRICING_TYPES = ["fixed", "hourly", "per_item", "negotiable"];
 const MAX_IMAGES = 4;
 
@@ -106,28 +110,120 @@ const getMyServices = async (req, res) => {
 };
 
 // GET /api/services
+// GET /api/services?q=&city=&category=&minPrice=&maxPrice=&sort=&page=&limit=
 const getServices = async (req, res) => {
   try {
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(parseInt(req.query.limit) || 12, 50);
 
-    const filter = { isActive: true };
-    if (req.query.category) filter.category = req.query.category;
-    if (req.query.minPrice || req.query.maxPrice) {
-      filter.price = {};
-      if (req.query.minPrice) filter.price.$gte = Number(req.query.minPrice);
-      if (req.query.maxPrice) filter.price.$lte = Number(req.query.maxPrice);
+    const q = str(req.query.q).slice(0, 60);
+    const city = str(req.query.city).slice(0, 60);
+    const category = str(req.query.category);
+    const sort = str(req.query.sort);
+
+    const match = { isActive: true };
+
+    if (category) {
+      if (!mongoose.isValidObjectId(category)) {
+        return res.status(400).json({ message: "Invalid category" });
+      }
+      match.category = new mongoose.Types.ObjectId(category);
     }
 
-    const [services, total] = await Promise.all([
-      ServiceListing.find(filter)
-        .populate("category", "name icon")
-        .populate("provider", "fullName location profileImage")
-        .sort("-createdAt")
-        .skip((page - 1) * limit)
-        .limit(limit),
-      ServiceListing.countDocuments(filter),
+    const min = Number(req.query.minPrice);
+    const max = Number(req.query.maxPrice);
+    if (req.query.minPrice || req.query.maxPrice) {
+      match.price = {};
+      if (req.query.minPrice && !Number.isNaN(min)) match.price.$gte = min;
+      if (req.query.maxPrice && !Number.isNaN(max)) match.price.$lte = max;
+    }
+
+    if (q) {
+      const rx = new RegExp(escapeRegex(q), "i");
+      match.$or = [{ title: rx }, { description: rx }];
+    }
+
+    if (city) {
+      const rx = new RegExp(`^${escapeRegex(city)}$`, "i");
+      const providerIds = await ProviderProfile.find({
+        "serviceAreas.city": rx,
+      }).distinct("user");
+      match.provider = { $in: providerIds };
+    }
+
+    const sortStages = {
+      newest: { createdAt: -1, _id: -1 },
+      price_asc: { price: 1, _id: 1 },
+      price_desc: { price: -1, _id: 1 },
+      rating: {
+        providerRating: -1,
+        providerReviews: -1,
+        createdAt: -1,
+        _id: 1,
+      },
+    };
+    const sortStage = sortStages[sort] || sortStages.newest;
+
+    const result = await ServiceListing.aggregate([
+      { $match: match },
+      {
+        $lookup: {
+          from: ProviderProfile.collection.name,
+          localField: "provider",
+          foreignField: "user",
+          as: "profile",
+        },
+      },
+      {
+        $addFields: {
+          providerRating: {
+            $ifNull: [{ $arrayElemAt: ["$profile.averageRating", 0] }, 0],
+          },
+          providerReviews: {
+            $ifNull: [{ $arrayElemAt: ["$profile.totalReviews", 0] }, 0],
+          },
+        },
+      },
+      { $sort: sortStage },
+      {
+        $facet: {
+          items: [
+            { $skip: (page - 1) * limit },
+            { $limit: limit },
+            {
+              $lookup: {
+                from: Category.collection.name,
+                localField: "category",
+                foreignField: "_id",
+                as: "category",
+              },
+            },
+            {
+              $unwind: { path: "$category", preserveNullAndEmptyArrays: true },
+            },
+            {
+              $lookup: {
+                from: User.collection.name,
+                let: { id: "$provider" },
+                pipeline: [
+                  { $match: { $expr: { $eq: ["$_id", "$$id"] } } },
+                  { $project: { fullName: 1, location: 1, profileImage: 1 } },
+                ],
+                as: "provider",
+              },
+            },
+            {
+              $unwind: { path: "$provider", preserveNullAndEmptyArrays: true },
+            },
+            { $project: { profile: 0 } },
+          ],
+          total: [{ $count: "count" }],
+        },
+      },
     ]);
+
+    const services = result[0].items;
+    const total = result[0].total[0]?.count || 0;
 
     return res.status(200).json({
       services,
@@ -141,7 +237,6 @@ const getServices = async (req, res) => {
       .json({ message: "Invalid query", error: error.message });
   }
 };
-
 // GET /api/services/:id
 const getService = async (req, res) => {
   try {
@@ -149,12 +244,18 @@ const getService = async (req, res) => {
       .populate("category", "name icon")
       .populate("provider", "fullName location profileImage");
 
-    if (!service || !service.isActive) {
-      return res.status(404).json({ message: "Service not found" });
+    if (!service) {
+      return res.status(404).json({
+        message: "Service not found",
+      });
     }
+
     return res.status(200).json({ service });
   } catch (error) {
-    return res.status(400).json({ message: "Invalid service id" });
+    return res.status(400).json({
+      message: "Could not retrieve service",
+      error: error.message,
+    });
   }
 };
 

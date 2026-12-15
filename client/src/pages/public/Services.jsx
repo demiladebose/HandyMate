@@ -1,51 +1,59 @@
-
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import { Search, X } from "lucide-react";
 import ServiceCard from "../../services/ServiceCard";
 import {
   getServicesRequest,
   getCategoriesRequest,
 } from "../../services/serviceService";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BriefcaseBusiness,
-  CarFront,
-  ChefHat,
-  Flower2,
-  House,
-  Scissors,
-  Sparkles,
-  Wrench,
-  LayoutGrid,
-} from "lucide-react";
 
-const categoryIcons = {
-  cleaning: Sparkles,
-  housekeeping: House,
-  plumbing: Wrench,
-  repairs: Wrench,
-  gardening: Flower2,
-  cooking: ChefHat,
-  driving: CarFront,
-  beauty: Scissors,
-  salon: Scissors,
-  default: BriefcaseBusiness,
-};
+const SORTS = [
+  ["newest", "Newest"],
+  ["price_asc", "Price: low to high"],
+  ["price_desc", "Price: high to low"],
+  ["rating", "Best rated"],
+];
 
-const getCategoryIcon = (name) => {
-  const key = String(name || "").toLowerCase().trim();
-  return categoryIcons[key] || categoryIcons.default;
-};
+const input =
+  "w-full rounded-xl border border-[#E4E0D7] bg-white px-4 py-2.5 text-sm text-[#333D35] outline-none focus:border-[#214C3D]";
 
 const Services = () => {
-  const [services, setServices] = useState([]);
+  const [params, setParams] = useSearchParams();
+
+  const q = params.get("q") || "";
+  const city = params.get("city") || "";
+  const category = params.get("category") || "";
+  const minPrice = params.get("minPrice") || "";
+  const maxPrice = params.get("maxPrice") || "";
+  const sort = params.get("sort") || "newest";
+  const page = Number(params.get("page")) || 1;
+
+  const [draft, setDraft] = useState({ q, city, minPrice, maxPrice });
   const [categories, setCategories] = useState([]);
-  const [category, setCategory] = useState("");
-  const [page, setPage] = useState(1);
+  const [services, setServices] = useState([]);
   const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Update the URL; empty values are removed, and page resets unless set
+  const update = (patch) => {
+    const next = new URLSearchParams(params);
+    const merged = { page: "", ...patch };
+    Object.entries(merged).forEach(([k, v]) => {
+      if (
+        v === "" ||
+        v === null ||
+        v === undefined ||
+        (k === "page" && String(v) === "1")
+      ) {
+        next.delete(k);
+      } else {
+        next.set(k, v);
+      }
+    });
+    setParams(next);
+  };
 
   useEffect(() => {
     getCategoriesRequest()
@@ -53,196 +61,208 @@ const Services = () => {
       .catch(() => {});
   }, []);
 
+  // Keep the inputs in sync when the URL changes (back button, clear)
+  useEffect(() => {
+    setDraft({ q, city, minPrice, maxPrice });
+  }, [q, city, minPrice, maxPrice]);
+
   useEffect(() => {
     setLoading(true);
     setError("");
-
     getServicesRequest({
+      q: q || undefined,
+      city: city || undefined,
       category: category || undefined,
+      minPrice: minPrice || undefined,
+      maxPrice: maxPrice || undefined,
+      sort,
       page,
       limit: 9,
     })
       .then((d) => {
         setServices(d.services);
         setTotalPages(d.totalPages);
+        setTotal(d.total);
       })
       .catch(() => setError("Could not load services. Please try again."))
       .finally(() => setLoading(false));
-  }, [category, page]);
+  }, [q, city, category, minPrice, maxPrice, sort, page]);
 
-  const pickCategory = (id) => {
-    setCategory(id);
-    setPage(1);
+  const applyFilters = (e) => {
+    e.preventDefault();
+    update({
+      q: draft.q.trim(),
+      city: draft.city.trim(),
+      minPrice: draft.minPrice,
+      maxPrice: draft.maxPrice,
+    });
   };
 
-  const categoryButton = (active) =>
-    `inline-flex items-center gap-2 border px-4 py-2.5 text-sm font-medium transition ${
+  const clearAll = () => setParams(new URLSearchParams());
+
+  const hasFilters = q || city || category || minPrice || maxPrice;
+
+  const chip = (active) =>
+    `px-4 py-1.5 text-sm font-medium transition ${
       active
-        ? "border-[#214C3D] bg-[#214C3D] text-white"
-        : "border-[#E4E0D7] bg-white text-[#62665E] hover:border-[#214C3D] hover:text-[#214C3D]"
+        ? "bg-[#214C3D] text-white"
+        : "border border-[#E4E0D7] bg-white text-[#77786F] hover:text-[#214C3D]"
     }`;
 
   return (
-    <main className="min-h-screen bg-[#F7F5EF] px-5 py-12 sm:px-8">
+    <main className="min-h-screen bg-[#F7F5EF] px-5 py-10 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-6xl">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#A17B3D]">
+          EXPLORE
+        </p>
+        <h1 className="mt-3 text-3xl font-semibold text-[#214C3D]">
+          Browse services
+        </h1>
 
-        {/* Page introduction */}
-        <div className="mb-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A17B3D]">
-            HANDYMATE MARKETPLACE
-          </p>
-
-          <div className="mt-3 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="text-3xl font-semibold tracking-tight text-[#214C3D] sm:text-4xl">
-                Find the right help.
-              </h1>
-              <p className="mt-3 max-w-xl text-sm leading-7 text-[#77786F]">
-                Explore reliable services from skilled professionals.
-                Find the help you need for everyday tasks.
-              </p>
-            </div>
-
-            <p className="text-sm text-[#77786F]">
-              {services.length} {services.length === 1 ? "service" : "services"} displayed
-            </p>
+        {/* Filters */}
+        <form
+          onSubmit={applyFilters}
+          className="mt-8 grid gap-3 border border-[#E7E3D9] bg-white p-5 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]"
+        >
+          <div className="relative">
+            <Search
+              size={16}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#A5A69F]"
+            />
+            <input
+              value={draft.q}
+              onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+              placeholder="What do you need help with?"
+              className={`${input} pl-10`}
+            />
           </div>
-        </div>
+          <input
+            value={draft.city}
+            onChange={(e) => setDraft({ ...draft, city: e.target.value })}
+            placeholder="City"
+            className={input}
+          />
+          <input
+            type="number"
+            min="0"
+            value={draft.minPrice}
+            onChange={(e) => setDraft({ ...draft, minPrice: e.target.value })}
+            placeholder="Min ₦"
+            className={input}
+          />
+          <input
+            type="number"
+            min="0"
+            value={draft.maxPrice}
+            onChange={(e) => setDraft({ ...draft, maxPrice: e.target.value })}
+            placeholder="Max ₦"
+            className={input}
+          />
+          <button
+            type="submit"
+            className="bg-[#214C3D] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#183C30]"
+          >
+            Search
+          </button>
+        </form>
 
-        {/* Category filters */}
-        <section className="mb-9 border-y border-[#E4E0D7] py-5">
-          <div className="mb-4 flex items-center gap-2">
-            <LayoutGrid size={16} className="text-[#A17B3D]" />
-            <h2 className="text-sm font-semibold text-[#214C3D]">
-              Browse by category
-            </h2>
-          </div>
-
+        {/* Categories + sort */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2">
             <button
-              className={categoryButton(category === "")}
-              onClick={() => pickCategory("")}
+              className={chip(category === "")}
+              onClick={() => update({ category: "" })}
             >
-              <LayoutGrid size={16} />
-              All services
+              All
             </button>
-
-            {categories.map((c) => {
-              const Icon = getCategoryIcon(c.name);
-
-              return (
-                <button
-                  key={c._id}
-                  className={categoryButton(category === c._id)}
-                  onClick={() => pickCategory(c._id)}
-                >
-                  <Icon size={16} />
-                  {c.name}
-                </button>
-              );
-            })}
+            {categories.map((c) => (
+              <button
+                key={c._id}
+                className={chip(category === c._id)}
+                onClick={() => update({ category: c._id })}
+              >
+                {c.icon} {c.name}
+              </button>
+            ))}
           </div>
-        </section>
 
-        {/* Services heading */}
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[#214C3D]">
-            {category
-              ? categories.find((c) => c._id === category)?.name || "Services"
-              : "Available services"}
-          </h2>
-
-          <span className="text-xs text-[#77786F]">
-            Page {page} of {totalPages}
-          </span>
+          <select
+            value={sort}
+            onChange={(e) =>
+              update({
+                sort: e.target.value === "newest" ? "" : e.target.value,
+              })
+            }
+            className="rounded-xl border border-[#E4E0D7] bg-white px-4 py-2 text-sm text-[#333D35] outline-none"
+            aria-label="Sort services"
+          >
+            {SORTS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
         </div>
 
-        {/* Loading */}
-        {loading && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((item) => (
-              <div
-                key={item}
-                className="h-72 animate-pulse border border-[#E4E0D7] bg-white"
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Error */}
-        {!loading && error && (
-          <div className="border border-red-200 bg-white px-6 py-12 text-center">
-            <p className="text-sm text-red-600">{error}</p>
+        {/* Result summary */}
+        <div className="mt-6 flex items-center gap-4 text-sm text-[#77786F]">
+          {!loading && !error && (
+            <span>
+              {total} service{total === 1 ? "" : "s"} found
+            </span>
+          )}
+          {hasFilters && (
             <button
-              onClick={() => setPage((current) => current)}
-              className="mt-4 text-sm font-semibold text-[#214C3D] underline"
+              onClick={clearAll}
+              className="inline-flex items-center gap-1 font-semibold text-[#214C3D]"
             >
-              Try again
+              <X size={14} /> Clear filters
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Empty state */}
+        {loading && <p className="mt-8 text-[#77786F]">Loading...</p>}
+        {error && <p className="mt-8 text-red-600">{error}</p>}
+
         {!loading && !error && services.length === 0 && (
-          <div className="border border-[#E4E0D7] bg-white px-6 py-16 text-center">
-            <BriefcaseBusiness
-              size={32}
-              strokeWidth={1.4}
-              className="mx-auto text-[#A17B3D]"
-            />
-            <h3 className="mt-4 text-lg font-semibold text-[#214C3D]">
-              No services found
-            </h3>
-            <p className="mt-2 text-sm text-[#77786F]">
-              There are currently no services in this category.
+          <div className="mt-8 border border-[#E7E3D9] bg-white p-10 text-center">
+            <p className="font-semibold text-[#214C3D]">
+              No services match your search
             </p>
-            <button
-              onClick={() => pickCategory("")}
-              className="mt-5 text-sm font-semibold text-[#214C3D] underline"
-            >
-              View all services
-            </button>
+            <p className="mt-2 text-sm text-[#77786F]">
+              Try a different keyword, a wider price range, or clear the
+              filters.
+            </p>
           </div>
         )}
 
-        {/* Service cards */}
-        {!loading && !error && services.length > 0 && (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((s) => (
-              <ServiceCard key={s._id} service={s} />
-            ))}
-          </div>
-        )}
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {services.map((s) => (
+            <ServiceCard key={s._id} service={s} />
+          ))}
+        </div>
 
-        {/* Pagination */}
-        {!loading && !error && totalPages > 1 && (
-          <div className="mt-12 flex items-center justify-center gap-5 border-t border-[#E4E0D7] pt-7">
+        {totalPages > 1 && (
+          <div className="mt-10 flex items-center justify-center gap-4">
             <button
               disabled={page === 1}
-              onClick={() => setPage((current) => current - 1)}
-              className="inline-flex items-center gap-2 border border-[#E4E0D7] bg-white px-4 py-2.5 text-sm text-[#214C3D] transition hover:border-[#214C3D] disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() => update({ page: String(page - 1) })}
+              className="border border-[#E4E0D7] bg-white px-5 py-2 text-sm font-medium text-[#214C3D] disabled:opacity-40"
             >
-              <ArrowLeft size={15} />
               Previous
             </button>
-
             <span className="text-sm text-[#77786F]">
-              <span className="font-semibold text-[#214C3D]">{page}</span>
-              {" "}of{" "}
-              {totalPages}
+              Page {page} of {totalPages}
             </span>
-
             <button
-              disabled={page === totalPages}
-              onClick={() => setPage((current) => current + 1)}
-              className="inline-flex items-center gap-2 border border-[#214C3D] bg-[#214C3D] px-4 py-2.5 text-sm text-white transition hover:bg-[#183A2F] disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={page >= totalPages}
+              onClick={() => update({ page: String(page + 1) })}
+              className="border border-[#E4E0D7] bg-white px-5 py-2 text-sm font-medium text-[#214C3D] disabled:opacity-40"
             >
               Next
-              <ArrowRight size={15} />
             </button>
           </div>
         )}
-
       </div>
     </main>
   );
